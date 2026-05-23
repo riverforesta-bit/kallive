@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kallive Lite Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; color: #e2e8f0; }
+        .card { background-color: #1e293b; border: 1px solid #334155; }
+        .btn-primary { background-color: #3b82f6; }
+        .btn-primary:hover { background-color: #2563eb; }
+        .btn-danger { background-color: #ef4444; }
+        .btn-success { background-color: #22c55e; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-blue-500">Kallive Lite</h1>
+                <p class="text-slate-400">Streaming & VOD Automation</p>
+            </div>
+            <div id="server-status" class="px-3 py-1 rounded-full bg-green-500/20 text-green-400 text-sm border border-green-500/50">
+                Server Online
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Col: Live Streams -->
+            <div class="lg:col-span-2 space-y-6">
+                <section class="card p-6 rounded-xl shadow-lg">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold">Live Streams</h2>
+                        <button onclick="showAddStreamModal()" class="text-sm btn-primary px-3 py-1 rounded-lg">Add New</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-slate-500 text-sm border-b border-slate-700">
+                                    <th class="pb-3">Label</th>
+                                    <th class="pb-3">Status</th>
+                                    <th class="pb-3">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="streams-table-body">
+                                <!-- Streams will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-semibold mb-4">Generate VOD Loop</h2>
+                    <form id="vod-form" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm text-slate-400 mb-1">Audio Path/URL</label>
+                                <input type="text" name="audio" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm" placeholder="e.g. lagu.mp3">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-slate-400 mb-1">Background Path</label>
+                                <input type="text" name="video" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm" placeholder="e.g. background.mp4">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-slate-400 mb-1">Overlay (Optional Green Screen)</label>
+                            <input type="text" name="overlay" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm" placeholder="e.g. lyrics.mp4">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" name="short" id="short">
+                            <label for="short" class="text-sm text-slate-400">Short Loop (5s for Testing)</label>
+                        </div>
+                        <button type="submit" class="w-full btn-primary py-2 rounded-lg font-semibold">Start Rendering</button>
+                    </form>
+                </section>
+            </div>
+
+            <!-- Right Col: Info & Quick Actions -->
+            <div class="space-y-6">
+                <section class="card p-6 rounded-xl shadow-lg">
+                    <h2 class="text-lg font-semibold mb-3 text-blue-400">Quick Tips</h2>
+                    <ul class="text-sm text-slate-400 space-y-2 list-disc list-inside">
+                        <li>Pastikan FFmpeg terinstal di VPS.</li>
+                        <li>Gunakan Path absolut untuk file video lokal.</li>
+                        <li>VOD yang dibuat akan disimpan di folder <code class="bg-slate-900 p-1 rounded">output_vod/</code>.</li>
+                    </ul>
+                </section>
+
+                <section class="card p-6 rounded-xl shadow-lg">
+                    <h2 class="text-lg font-semibold mb-3">VOD Tasks</h2>
+                    <div id="vod-tasks" class="space-y-2 text-sm">
+                        <p class="text-slate-500 italic">No active tasks</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Stream Modal -->
+    <div id="modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4">
+        <div class="card w-full max-w-md p-6 rounded-2xl">
+            <h2 class="text-xl font-bold mb-4">Add New Stream</h2>
+            <form id="stream-form" class="space-y-4">
+                <input type="text" name="label" placeholder="Label (e.g. Live Music 24/7)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2">
+                <input type="text" name="video" placeholder="Video Path" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2">
+                <input type="text" name="url" placeholder="RTMP URL" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2">
+                <input type="password" name="key" placeholder="Stream Key" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2">
+                <div class="flex gap-2 justify-end mt-6">
+                    <button type="button" onclick="hideAddStreamModal()" class="px-4 py-2 text-slate-400 hover:text-white">Cancel</button>
+                    <button type="submit" class="btn-primary px-6 py-2 rounded-lg">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function loadStreams() {
+            fetch('/api/streams')
+                .then(r => r.json())
+                .then(streams => {
+                    const tbody = document.getElementById('streams-table-body');
+                    tbody.innerHTML = streams.map(s => `
+                        <tr class="border-t border-slate-800">
+                            <td class="py-4 font-medium">${s.label}</td>
+                            <td class="py-4">
+                                <span class="px-2 py-0.5 rounded text-xs ${s.status === 'Live' ? 'bg-green-500/20 text-green-400' : 'bg-slate-500/20 text-slate-400'}">
+                                    ${s.status}
+                                </span>
+                            </td>
+                            <td class="py-4">
+                                <button onclick="toggleStream('${s.id}')" class="text-sm ${s.status === 'Live' ? 'text-red-400' : 'text-blue-400'} hover:underline">
+                                    ${s.status === 'Live' ? 'Stop' : 'Go Live'}
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                });
+        }
+
+        function toggleStream(sid) {
+            fetch(\`/api/streams/\${sid}/toggle\`, { method: 'POST' })
+                .then(() => loadStreams());
+        }
+
+        function showAddStreamModal() { document.getElementById('modal').classList.remove('hidden'); }
+        function hideAddStreamModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        document.getElementById('stream-form').onsubmit = (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            fetch('/api/streams', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(Object.fromEntries(formData))
+            }).then(() => {
+                hideAddStreamModal();
+                loadStreams();
+            });
+        };
+
+        document.getElementById('vod-form').onsubmit = (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            data.short = document.getElementById('short').checked;
+            
+            fetch('/api/vod/generate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            }).then(r => r.json()).then(res => {
+                alert("VOD Generation Started: " + res.output);
+            });
+        };
+
+        setInterval(loadStreams, 5000);
+        loadStreams();
+    </script>
+</body>
+</html>

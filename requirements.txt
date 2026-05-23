@@ -1,0 +1,11 @@
+requests>=2.32.0
+python-dotenv
+pymysql
+psutil
+yt-dlp
+opencv-python-headless
+google-api-python-client
+flask
+flask-cors
+# For VOD processing
+numpy
